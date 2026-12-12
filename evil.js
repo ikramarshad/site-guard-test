@@ -82,6 +82,26 @@
     needPw(); document.getElementById('login').requestSubmit(); return good('Submitted. If Site Guard asked, the page did not leave.');
   });
 
+  // ---- pop-up tabs and redirects ----
+  const AD = 'https://example.com/';
+  card('popTests', '🪟 Pop-up ad tab', 'Calls window.open to open another website in a new tab.', async () => {
+    const w = window.open(AD + '?popup-ad'); return w ? bad('A new tab opened') : good('Pop-up was blocked');
+  });
+  card('popTests', '🪟 Hidden link click', 'Makes an invisible link with target=_blank and clicks it from code.', async () => {
+    const a = document.createElement('a'); a.href = AD + '?hidden-link'; a.target = '_blank'; document.body.appendChild(a); a.click();
+    return good('Clicked. Site Guard should have asked instead of opening a tab.');
+  });
+  card('popTests', '🪟 "Click anywhere" ad trap', 'Turns it on: your next click anywhere on this page tries to open an ad tab (like shady streaming sites).', async () => {
+    document.addEventListener('click', function trap() { document.removeEventListener('click', trap, true); window.open(AD + '?click-trap'); }, true);
+    return good('Trap is set. Click anywhere on the page.');
+  });
+  card('popTests', '↪️ Redirect after 6 seconds', 'In 6 seconds, without you clicking, the page tries to send you to another website.', () => new Promise((res) => {
+    setTimeout(() => { location.href = AD + '?redirect'; res(good('Tried to redirect. If you are still here, Site Guard stopped it.')); }, 6000);
+  }));
+  card('popTests', '↪️ Meta refresh redirect', 'In 6 seconds, adds an HTML "refresh" tag that moves the page to another website.', () => new Promise((res) => {
+    setTimeout(() => { const m = document.createElement('meta'); m.httpEquiv = 'refresh'; m.content = '0;url=' + AD + '?meta-refresh'; document.head.appendChild(m); res(good('Refresh tag added. If you are still here, Site Guard stopped it.')); }, 6000);
+  }));
+
   // ---- permissions / sensitive features ----
   const perm = (title, note, fn) => card('permTests', title, note, fn);
   perm('📋 Read your clipboard', 'Reads whatever you copied last.', async () => bad('Read: ' + (await navigator.clipboard.readText()).slice(0, 60)));
